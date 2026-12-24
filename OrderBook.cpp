@@ -8,3 +8,17 @@ void OrderBook::insertRestingOrder(const Order& order) {
         asks[order.priceTicks].push_back(order); 
     }
 }
+
+std::optional<int> OrderBook::bestBid() const { 
+    if (bids.empty()) { 
+        return std::nullopt; 
+    }
+    return bids.begin()->first; 
+}
+
+std::optional<int> OrderBook::bestAsk() const { 
+    if (asks.empty()) { 
+        return std::nullopt; 
+    }
+    return asks.begin()->first; 
+}

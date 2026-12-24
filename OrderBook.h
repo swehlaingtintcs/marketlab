@@ -4,6 +4,7 @@
 #include <map> 
 #include <deque> 
 #include <functional>
+#include <optional>
 
 class OrderBook { 
     private: 
@@ -11,4 +12,7 @@ class OrderBook {
         std::map<int, std::deque<Order>>asks; 
     public: 
         void insertRestingOrder(const Order& order); 
+        std::optional<int> bestBid() const; 
+        std::optional<int> bestAsk() const; 
+
 }; 
