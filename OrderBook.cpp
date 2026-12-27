@@ -87,3 +87,59 @@ vector<Trade> OrderBook::limitOrder(Order& order) {
     }
     return trades; 
 }
+
+vector<Trade> OrderBook::marketOrder(Order& order) { 
+    Side side = order.side; 
+    vector<Trade> trades; 
+    if (side == Side::Buy) { 
+        while (order.remainingQuantity > 0 && !asks.empty()) { 
+            Trade trade; 
+            auto level = asks.begin(); 
+
+            Order& restingSell = level->second.front(); 
+            int fillQuantity = min(order.remainingQuantity, restingSell.remainingQuantity); 
+
+            trade.buyOrderID = order.id; 
+            trade.sellOrderID = restingSell.id; 
+            trade.executionPrice = restingSell.priceTicks; 
+            trade.filledQuantity = fillQuantity; 
+            trades.push_back(trade); 
+            
+            restingSell.remainingQuantity -= fillQuantity; 
+            order.remainingQuantity -= fillQuantity; 
+
+            if (restingSell.remainingQuantity == 0) { 
+                level->second.pop_front(); 
+                if (level->second.empty()) { 
+                    asks.erase(level); 
+                }
+            }
+        }
+    }
+    else { 
+        while (order.remainingQuantity > 0 && !bids.empty()) { 
+            Trade trade; 
+            auto level = bids.begin(); 
+
+            Order& restingBid = level->second.front(); 
+            int fillQuantity = min(restingBid.remainingQuantity, order.remainingQuantity); 
+
+            trade.buyOrderID = restingBid.id; 
+            trade.sellOrderID = order.id; 
+            trade.executionPrice = restingBid.priceTicks; 
+            trade.filledQuantity = fillQuantity;
+            trades.push_back(trade); 
+
+            restingBid.remainingQuantity -= fillQuantity; 
+            order.remainingQuantity -= fillQuantity; 
+
+            if (restingBid.remainingQuantity == 0) { 
+                level->second.pop_front(); 
+                if (level->second.empty()) { 
+                    bids.erase(level); 
+                }
+            }
+        }
+    }
+    return trades; 
+}

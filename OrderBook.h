@@ -22,5 +22,6 @@ class OrderBook {
         std::optional<int> bestBid() const; 
         std::optional<int> bestAsk() const; 
         std::vector<Trade> limitOrder(Order& order); 
+        std::vector<Trade> marketOrder(Order& order); 
 
 }; 
