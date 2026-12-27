@@ -6,6 +6,13 @@
 #include <functional>
 #include <optional>
 
+struct Trade { 
+    int buyOrderID; 
+    int sellOrderID; 
+    int executionPrice; 
+    int filledQuantity; 
+}; 
+
 class OrderBook { 
     private: 
         std::map<int, std::deque<Order>, std::greater<int>>bids; 
@@ -14,5 +21,6 @@ class OrderBook {
         void insertRestingOrder(const Order& order); 
         std::optional<int> bestBid() const; 
         std::optional<int> bestAsk() const; 
+        std::vector<Trade> limitOrder(Order& order); 
 
 }; 

@@ -1,4 +1,7 @@
 #include "OrderBook.h" 
+#include <vector>
+#include <algorithm>
+using namespace std;
 
 void OrderBook::insertRestingOrder(const Order& order) { 
     if (order.side == Side::Buy) { 
@@ -21,4 +24,66 @@ std::optional<int> OrderBook::bestAsk() const {
         return std::nullopt; 
     }
     return asks.begin()->first; 
+}
+
+vector<Trade> OrderBook::limitOrder(Order& order) { 
+    Side side = order.side; 
+    vector<Trade> trades; 
+    if (side == Side::Buy) { 
+        while (order.remainingQuantity > 0 && !asks.empty() && asks.begin()->first <= order.priceTicks) { 
+            Trade trade; 
+            auto level = asks.begin(); 
+
+            Order& restingSell = level->second.front(); 
+            int fillQuantity = min(restingSell.remainingQuantity, order.remainingQuantity); 
+
+            trade.buyOrderID = order.id; 
+            trade.sellOrderID = restingSell.id; 
+            trade.filledQuantity = fillQuantity; 
+            trade.executionPrice = restingSell.priceTicks; 
+            trades.push_back(trade); 
+
+            order.remainingQuantity -= fillQuantity; 
+            restingSell.remainingQuantity -= fillQuantity; 
+
+            if (restingSell.remainingQuantity == 0) { 
+                level->second.pop_front();  
+                if (level->second.empty()) { 
+                    asks.erase(level); 
+                }
+            }
+        }
+        if (order.remainingQuantity > 0) { 
+            insertRestingOrder(order); 
+        }
+    }
+    else { 
+        while (order.remainingQuantity > 0 && !bids.empty() && bids.begin()->first >= order.priceTicks) { 
+            Trade trade; 
+            auto level = bids.begin(); 
+
+            Order& restingBid = level->second.front(); 
+            int fillQuantity = min(restingBid.remainingQuantity, order.remainingQuantity); 
+
+            trade.buyOrderID = restingBid.id; 
+            trade.sellOrderID = order.id; 
+            trade.executionPrice = restingBid.priceTicks; 
+            trade.filledQuantity = fillQuantity; 
+            trades.push_back(trade); 
+
+            restingBid.remainingQuantity -= fillQuantity; 
+            order.remainingQuantity -= fillQuantity; 
+
+            if (restingBid.remainingQuantity == 0) { 
+                level->second.pop_front(); 
+                if (level->second.empty()) { 
+                    bids.erase(level); 
+                }
+            }
+        }
+        if (order.remainingQuantity > 0) { 
+            insertRestingOrder(order); 
+        }
+    }
+    return trades; 
 }
