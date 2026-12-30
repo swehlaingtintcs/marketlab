@@ -1,6 +1,7 @@
 #include "OrderBook.h" 
 #include <vector>
 #include <algorithm>
+#include <stdexcept>
 using namespace std;
 
 void OrderBook::insertRestingOrder(const Order& order) { 
@@ -27,6 +28,9 @@ std::optional<int> OrderBook::bestAsk() const {
 }
 
 vector<Trade> OrderBook::limitOrder(Order& order) { 
+    if (order.remainingQuantity <= 0 || order.priceTicks <= 0) { 
+        throw std::invalid_argument("Limit order requires positive quantity and price"); 
+    }
     Side side = order.side; 
     vector<Trade> trades; 
     if (side == Side::Buy) { 
@@ -89,6 +93,9 @@ vector<Trade> OrderBook::limitOrder(Order& order) {
 }
 
 vector<Trade> OrderBook::marketOrder(Order& order) { 
+    if (order.remainingQuantity <= 0) { 
+        throw std::invalid_argument("Market order requires positive quantity");
+    }
     Side side = order.side; 
     vector<Trade> trades; 
     if (side == Side::Buy) { 
