@@ -31,6 +31,9 @@ vector<Trade> OrderBook::limitOrder(Order& order) {
     if (order.remainingQuantity <= 0 || order.priceTicks <= 0) { 
         throw std::invalid_argument("Limit order requires positive quantity and price"); 
     }
+    if (hasActiveOrder(order.id)) { 
+        throw std::invalid_argument("Order ID is already active"); 
+    }
     Side side = order.side; 
     vector<Trade> trades; 
     if (side == Side::Buy) { 
@@ -95,6 +98,9 @@ vector<Trade> OrderBook::limitOrder(Order& order) {
 vector<Trade> OrderBook::marketOrder(Order& order) { 
     if (order.remainingQuantity <= 0) { 
         throw std::invalid_argument("Market order requires positive quantity");
+    }
+    if (hasActiveOrder(order.id)) { 
+        throw std::invalid_argument("Order ID is already active"); 
     }
     Side side = order.side; 
     vector<Trade> trades; 
@@ -175,6 +181,20 @@ bool OrderBook::cancelOrder(int orderID) {
                 }
                 return true; 
             }
+        }
+    }
+    return false; 
+}
+
+bool OrderBook::hasActiveOrder(int orderID) const { 
+    for (auto& [priceTick, orders] : asks) { 
+        for (const Order& order : orders) { 
+            if (order.id == orderID) return true; 
+        }
+    }
+    for (auto& [priceTick, orders] : bids) { 
+        for (const Order& order : orders) { 
+            if (order.id == orderID) return true; 
         }
     }
     return false; 

@@ -24,4 +24,5 @@ class OrderBook {
         std::vector<Trade> limitOrder(Order& order); 
         std::vector<Trade> marketOrder(Order& order); 
         bool cancelOrder(int orderID); 
+        bool hasActiveOrder(int orderID) const; 
 }; 
