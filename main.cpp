@@ -2,35 +2,105 @@
 #include <string>
 #include <cassert>
 #include <stdexcept>
+#include <sstream> 
 #include "Order.h"
 #include "OrderBook.h"
 using namespace std; 
 
 int main() { 
-    // Reject duplicate active order IDs before matching. 
-    {
-        OrderBook book;
-        Order order1{1, Side::Buy, 10000, 10}; 
-        book.insertRestingOrder(order1); 
+    OrderBook book; 
+    string command; 
 
-        Order invalidOrder{1, Side::Sell, 9950, 10}; 
+    while(getline(cin, command)) { 
+        istringstream input(command); 
+        string action; 
 
-        bool rejected = false; 
-        try { 
-            book.limitOrder(invalidOrder); 
+        input >> action; 
+
+        if (action == "quit") { 
+            break; 
         }
-        catch (const std::invalid_argument&) { 
-            rejected = true; 
-        }
-        assert(rejected); 
 
-        Order validSell{2, Side::Sell, 9950, 10};
-        auto trades = book.limitOrder(validSell);
-        assert(trades.size() == 1);
-        assert(trades[0].buyOrderID == 1);
-        assert(trades[0].filledQuantity == 10);
-        assert(trades[0].executionPrice == 10000);
+        else if (action == "show") { 
+            book.printBook(cout); 
+        }
+
+        else if (action == "limit") { 
+            string side; 
+            int id, price, quantity; 
+
+            if (!(input >> side >> id >> price >> quantity)) { 
+                cout << "Format: limit <buy|sell> <id> <priceTicks> <quantity>\n"; 
+                continue; 
+            }
+
+            Side orderSide;  
+            if (side == "buy") { 
+                orderSide = Side::Buy; 
+            }
+            else if (side == "sell") { 
+                orderSide = Side::Sell; 
+            }
+            else { 
+                cout << "Invalid order type\n"; 
+                continue; 
+            }
+
+            Order order{id, orderSide, price, quantity}; 
+            try { 
+                auto trades = book.limitOrder(order); 
+                for (const Trade& trade : trades) { 
+                    cout << "Trade: buy #" << trade.buyOrderID 
+                        << " matched sell #" << trade.sellOrderID 
+                        << " | " << trade.filledQuantity << " shares" 
+                        << " @ " << trade.executionPrice << " ticks\n"; 
+                }
+            }
+            catch (const std::invalid_argument& error) { 
+                cout << "Order rejected: " << error.what() << endl; 
+            }
+        }
+
+        else if (action == "market") { 
+            string side; 
+            int id, quantity; 
+
+            if (!(input >> side >> id >> quantity)) { 
+                cout << "Format: limit <buy|sell> <id> <quantity>\n"; 
+                continue; 
+            }
+
+            Side orderSide; 
+            if (side == "buy") { 
+                orderSide = Side::Buy; 
+            }
+            else if (side == "sell") { 
+                orderSide = Side::Sell; 
+            }
+            else { 
+                cout << "Invalid order type\n"; 
+                continue; 
+            }
+
+            Order order{id, orderSide, 0, quantity}; 
+            try { 
+                auto trades = book.marketOrder(order); 
+                for (const Trade& trade : trades) { 
+                    cout << "Trade: buy #" << trade.buyOrderID 
+                        << " matched sell #" << trade.sellOrderID 
+                        << " | " << trade.filledQuantity << " shares" 
+                        << " @ " << trade.executionPrice << " ticks\n"; 
+                }
+            }
+            catch (const std::invalid_argument& error) { 
+                cout << "Order rejected: " << error.what() << endl; 
+            }
+        }
+
+        else { 
+            cout << "Unknown command\n"; 
+        }
+
+
     }
-
-    std::cout << "Order validation test passed.\n";
 }

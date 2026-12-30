@@ -2,6 +2,8 @@
 #include <vector>
 #include <algorithm>
 #include <stdexcept>
+#include <iostream>
+#include <iomanip>
 using namespace std;
 
 void OrderBook::insertRestingOrder(const Order& order) { 
@@ -198,4 +200,21 @@ bool OrderBook::hasActiveOrder(int orderID) const {
         }
     }
     return false; 
+}
+
+void OrderBook::printBook(ostream& out) const { 
+    out << "Order Book" << "\n"; 
+    out << left << setw(8) << "ID" << setw(8) << "Side" << setw(12) << "PriceTicks" << "Quantity\n"; 
+    out << "========================================\n"; 
+    for (auto& [priceTick, orders] : bids) { 
+        for (const Order& order : orders) { 
+            out << setw(8) << order.id << setw(8) << "Buy" << setw(12) << priceTick << order.remainingQuantity << '\n'; 
+        }
+    } 
+    for (auto& [priceTick, orders] : asks) { 
+        for (const Order& order : orders) { 
+            out << setw(8) << order.id << setw(8) << "Sell" << setw(12) << priceTick << order.remainingQuantity << '\n'; 
+        }
+    }
+
 }

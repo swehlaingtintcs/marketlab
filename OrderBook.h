@@ -25,4 +25,5 @@ class OrderBook {
         std::vector<Trade> marketOrder(Order& order); 
         bool cancelOrder(int orderID); 
         bool hasActiveOrder(int orderID) const; 
+        void printBook(std::ostream& out) const; 
 }; 
