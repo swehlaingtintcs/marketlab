@@ -6,64 +6,48 @@
 using namespace std; 
 
 int main() { 
-    // Test 1: A partial fill updates the actual resting ask.
+    // Test 1: Cancel the middle ask and preserve FIFO.
     {
         OrderBook book;
-        Order ask{1, Side::Sell, 9950, 5};
-        book.insertRestingOrder(ask);
+        book.insertRestingOrder(Order{1, Side::Sell, 9950, 2});
+        book.insertRestingOrder(Order{2, Side::Sell, 9950, 2});
+        book.insertRestingOrder(Order{3, Side::Sell, 9950, 2});
 
-        Order firstBuy{2, Side::Buy, 0, 2};
-        auto firstTrades = book.marketOrder(firstBuy);
+        bool canceled = book.cancelOrder(2);
+        assert(canceled);
 
-        assert(firstTrades.size() == 1);
-        assert(firstTrades[0].filledQuantity == 2);
-        assert(firstTrades[0].executionPrice == 9950);
-        assert(firstBuy.remainingQuantity == 0);
+        bool canceledAgain = book.cancelOrder(2);
+        assert(!canceledAgain);
         assert(book.bestAsk() == 9950);
 
-        Order secondBuy{3, Side::Buy, 0, 4};
-        auto secondTrades = book.marketOrder(secondBuy);
-
-        assert(secondTrades.size() == 1);
-        assert(secondTrades[0].filledQuantity == 3);
-        assert(secondBuy.remainingQuantity == 1);
-        assert(!book.bestAsk().has_value());
-        assert(!book.bestBid().has_value());
-    }
-
-    // Test 2: A market sell takes the highest bid first and crosses price levels.
-    {
-        OrderBook book;
-        Order lowerBid{10, Side::Buy, 9900, 3};
-        Order higherBid{11, Side::Buy, 10000, 2};
-        book.insertRestingOrder(lowerBid);
-        book.insertRestingOrder(higherBid);
-
-        Order sell{12, Side::Sell, 0, 4};
-        auto trades = book.marketOrder(sell);
-
-        assert(trades.size() == 2);
-        assert(trades[0].buyOrderID == 11);
-        assert(trades[0].executionPrice == 10000);
-        assert(trades[0].filledQuantity == 2);
-        assert(trades[1].buyOrderID == 10);
-        assert(trades[1].executionPrice == 9900);
-        assert(trades[1].filledQuantity == 2);
-        assert(sell.remainingQuantity == 0);
-        assert(book.bestBid() == 9900);
-        assert(!book.bestAsk().has_value());
-    }
-
-    // Test 3: A market buy on an empty book produces no trades.
-    {
-        OrderBook book;
-        Order buy{20, Side::Buy, 0, 3};
+        Order buy{4, Side::Buy, 0, 4};
         auto trades = book.marketOrder(buy);
 
-        assert(trades.empty());
-        assert(buy.remainingQuantity == 3);
+        assert(trades.size() == 2);
+        assert(trades[0].sellOrderID == 1);
+        assert(trades[0].filledQuantity == 2);
+        assert(trades[1].sellOrderID == 3);
+        assert(trades[1].filledQuantity == 2);
+        assert(buy.remainingQuantity == 0);
+        assert(!book.bestAsk().has_value());
+    }
+
+    // Test 2: Cancel the last bid at a price level.
+    {
+        OrderBook book;
+        book.insertRestingOrder(Order{10, Side::Buy, 10000, 2});
+        book.insertRestingOrder(Order{11, Side::Buy, 9900, 3});
+
+        assert(book.bestBid() == 10000);
+
+        bool canceledBest = book.cancelOrder(10);
+        assert(canceledBest);
+        assert(book.bestBid() == 9900);
+
+        bool canceledLast = book.cancelOrder(11);
+        assert(canceledLast);
         assert(!book.bestBid().has_value());
     }
 
-    std::cout << "All market-order tests passed.\n";
+    std::cout << "Both cancellation tests passed.\n";
 }

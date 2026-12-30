@@ -143,3 +143,32 @@ vector<Trade> OrderBook::marketOrder(Order& order) {
     }
     return trades; 
 }
+
+bool OrderBook::cancelOrder(int orderID) { 
+    for (auto& [priceTick, orders] : asks) { 
+        for (auto it = orders.begin(); it != orders.end(); it++) { 
+            if (it->id == orderID) { 
+                orders.erase(it); 
+
+                if (orders.empty()) { 
+                    asks.erase(priceTick); 
+                }
+
+                return true; 
+            }
+        }
+    }
+    for (auto& [priceTick, orders] : bids) { 
+        for (auto it = orders.begin(); it != orders.end(); it++) { 
+            if (it->id == orderID) { 
+                orders.erase(it); 
+
+                if (orders.empty()) { 
+                    bids.erase(priceTick); 
+                }
+                return true; 
+            }
+        }
+    }
+    return false; 
+}

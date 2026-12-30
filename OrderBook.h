@@ -23,5 +23,5 @@ class OrderBook {
         std::optional<int> bestAsk() const; 
         std::vector<Trade> limitOrder(Order& order); 
         std::vector<Trade> marketOrder(Order& order); 
-
+        bool cancelOrder(int orderID); 
 }; 
